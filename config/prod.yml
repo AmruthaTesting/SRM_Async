@@ -1,0 +1,13 @@
+# ── PROD Environment Configuration ───────────────────────────────────────────
+# WARNING: Only run @pytest.mark.smoke tests against production
+url: "https://reporting.pk1cloud.com/"
+timeout: 20000
+headless: true
+browser: chromium
+resolution: "1460"
+downloads_dir: "downloads-folder"
+slow_mo: 0
+
+generate_report: true
+reruns: 2
+reruns_delay: 3

@@ -1,0 +1,12 @@
+# ── DEV Environment Configuration ────────────────────────────────────────────
+url: "https://dev-reporting.pk1cloud.com/"
+timeout: 10000
+headless: true
+browser: chromium
+resolution: "1460"
+downloads_dir: "downloads-folder"
+slow_mo: 0
+
+generate_report: true
+reruns: 0
+reruns_delay: 0

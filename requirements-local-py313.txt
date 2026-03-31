@@ -1,0 +1,6 @@
+-r requirements.txt
+
+# Local compatibility overrides for machines that only have Python 3.13.
+# The repo baseline remains Python 3.11 via Pipfile.
+PyYAML==6.0.2
+Pillow==11.2.1

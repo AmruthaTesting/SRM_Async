@@ -1,0 +1,154 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# bitbucket-pipelines.yml — SRM Automation Framework (Async Playwright)
+#
+# Triggers:
+#   pull-requests/**  →  Smoke tests only        (~5 min)
+#   branches/QA       →  Full regression          (~30 min)
+#   branches/main     →  Smoke tests only
+#   branches/develop  →  Smoke tests only
+#   custom            →  Manual run
+#   schedules         →  Nightly regression at 02:00 UTC
+#
+# Required Bitbucket Repository Variables (Settings → Variables):
+#   QA_URL       : https://qa-reporting.pk1cloud.com/
+#   SRM_USER     : your_email@example.com         (mark SECURED)
+#   SRM_PASSWORD : your_password                  (mark SECURED)
+# ─────────────────────────────────────────────────────────────────────────────
+
+image: python:3.11
+
+definitions:
+  caches:
+    pipenv-cache:
+      key:
+        files:
+          - Pipfile.lock
+      path: ~/.local/share/virtualenvs
+    playwright-cache:
+      key:
+        files:
+          - Pipfile.lock
+      path: ~/.cache/ms-playwright
+
+  # ── Reusable install script ──────────────────────────────────────────────
+  scripts:
+    - &install |
+        echo "── Installing Pipenv ──────────────────────"
+        pip install pipenv --quiet
+        echo "── Installing Python dependencies ─────────"
+        echo "   Includes pytest-asyncio (REQUIRED for async Playwright)"
+        pipenv install --ignore-pipfile
+        echo "── Installing Playwright Chromium ──────────"
+        pipenv run playwright install --with-deps chromium
+        echo "── Verifying async setup ───────────────────"
+        pipenv run python -c "import pytest_asyncio; print('pytest-asyncio OK')"
+        grep "asyncio_mode" pytest.ini || echo "WARNING: asyncio_mode missing from pytest.ini"
+
+  steps:
+    # ── Smoke step ───────────────────────────────────────────────────────────
+    - step: &smoke
+        name: "🔥 Smoke Tests (PR Gate) — Async Playwright"
+        image: python:3.11
+        caches:
+          - pip
+          - pipenv-cache
+          - playwright-cache
+        script:
+          - *install
+          - echo "── Running async smoke tests ───────────────"
+          - pipenv run pytest tests/
+              -m smoke
+              --brows chromium
+              --headless
+              --url $QA_URL
+              --alluredir=reports/allure-results
+              --reruns 1
+              --reruns-delay 2
+              -v -s
+              --tb=short
+        after-script:
+          - echo "── Smoke pipeline complete ─────────────────"
+        artifacts:
+          - reports/allure-results/**
+          - reports/screenshots/**
+
+    # ── Full Regression step ─────────────────────────────────────────────────
+    - step: &regression
+        name: "🧪 Full Regression — Async Playwright"
+        image: python:3.11
+        caches:
+          - pip
+          - pipenv-cache
+          - playwright-cache
+        script:
+          - *install
+          - echo "── Running full async regression ───────────"
+          - pipenv run pytest tests/
+              --brows chromium
+              --headless
+              --url $QA_URL
+              --alluredir=reports/allure-results
+              --reruns 1
+              --reruns-delay 2
+              -n 2
+              -v -s
+              --tb=short
+        after-script:
+          - echo "── Generating Allure report ────────────────"
+          - pipenv run allure generate -c reports/allure-results
+              -o reports/allure-report || true
+        artifacts:
+          - reports/allure-results/**
+          - reports/allure-report/**
+          - reports/screenshots/**
+
+    # ── File Runs only step ──────────────────────────────────────────────────
+    - step: &file-runs
+        name: "📂 File Runs Tests T030–T055 (Async)"
+        image: python:3.11
+        caches:
+          - pip
+          - pipenv-cache
+          - playwright-cache
+        script:
+          - *install
+          - pipenv run pytest tests/test_file_runs.py
+              --brows chromium
+              --headless
+              --url $QA_URL
+              --alluredir=reports/allure-results
+              --reruns 1
+              -v -s
+        artifacts:
+          - reports/allure-results/**
+          - reports/screenshots/**
+
+pipelines:
+  pull-requests:
+    '**':
+      - step: *smoke
+
+  branches:
+    QA:
+      - step: *regression
+    main:
+      - step: *smoke
+    develop:
+      - step: *smoke
+
+  custom:
+    run-smoke:
+      - step: *smoke
+    run-regression:
+      - step: *regression
+    run-file-runs:
+      - step: *file-runs
+
+  # Nightly at 02:00 UTC — enable in Bitbucket → Settings → Schedules
+  # schedules:
+  #   - cron: "0 2 * * *"
+  #     branches:
+  #       include:
+  #         - QA
+  #     steps:
+  #       - step: *regression

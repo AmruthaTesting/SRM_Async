@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.env
+.venv/
+dist/
+build/
+
+# Pipenv
+.venv
+
+# Playwright
+test-results/
+playwright-report/
+playwright/.auth/
+
+# Reports (generated — not committed)
+reports/allure-results/
+reports/allure-report/
+reports/screenshots/*.png
+reports/logs/*.log
+
+# Downloads
+downloads-folder/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Secrets — NEVER commit these
+config/credentials.yml
+.env.local
+src/config/credentials_local.py
+
+# OS
+.DS_Store
+Thumbs.db

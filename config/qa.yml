@@ -1,0 +1,15 @@
+# ── QA Environment Configuration ─────────────────────────────────────────────
+url: "https://qa-reporting.pk1cloud.com/"
+timeout: 15000
+headless: false
+browser: chrome
+resolution: "1460"
+downloads_dir: "downloads-folder"
+slow_mo: 0
+
+# Allure reporting
+generate_report: true
+
+# Retry settings (overrides pytest.ini if needed)
+reruns: 1
+reruns_delay: 2
